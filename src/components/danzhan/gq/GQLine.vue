@@ -130,9 +130,12 @@ function Weacontent() {
   api
     .stPptnGQDanZhan(strParam)
     .then((res) => {
-      var strJsonList = groupBy(res.data, "exkey");
+      var tempData=res.data.filter(function (e){
+        return e.eqptp==eqptp.value;
+      });
+      var strJsonList = groupBy(tempData, "exkey");
       // exkeyData.value = strJsonList;
-      strJsonAll.value = res.data;
+      strJsonAll.value =tempData;
 
       exkeyData.length = 0;
       if (strJsonList.length > 0) {

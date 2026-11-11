@@ -334,18 +334,23 @@ function switch_theme(_theme) {
 }
 function FullScreen_Type(_type) {
   if (_type == true || _type == "true") {
-    $(".aside ").css("right", "1rem");
-    $(".tuli ").css("right", "0rem");
-    $('.g-lside').animate({ width: 'toggle' }, 500);
-    $('.g-rside').animate({ width: 'toggle' }, 500);
-    $('.g-bside').animate({ height: 'toggle' }, 500);
+    $(".aside").css("right", "1rem");
+    $(".tuli").css("right", "0rem");
+    $(".g-lside").css({ display: "none" });
+    $(".g-rside").css({ display: "none" });
+    $(".g-bside").css({ display: "none" });
   } else if (_type == false || _type == "false") {
-    $(".g-lside ").css("display", "block");
-    $(".g-rside ").css("display", "block");
-    $(".g-bside ").css("display", "flex");
-    $(".aside ").css("right", "29rem");
-    $(".tuli ").css("right", "29rem");
-    router.push({ path: window.location.pathname });
+    // 恢复显示，并清掉进入全屏时残留的 width/height 内联样式；
+    // 否则面板宽度会停在 0，导致左右 echarts 极小、页面看起来仍是全屏。
+    $(".g-lside").css({ display: "block", width: "" });
+    $(".g-rside").css({ display: "block", width: "" });
+    $(".g-bside").css({ display: "flex", height: "" });
+    $(".aside").css("right", "29rem");
+    $(".tuli").css("right", "29rem");
+    // 面板宽度恢复后，通知 echarts 重新计算尺寸
+    setTimeout(function () {
+      window.dispatchEvent(new Event("resize"));
+    }, 100);
   }
 }
 function addbillboardLabel(param, mtype) {

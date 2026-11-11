@@ -34,7 +34,7 @@ const stnm = inject("stnm");
 const itemData = inject("item");
 const gqstcd = ref();
 if (etime.value == "") {
-  etime.value = dayjs(new Date()).format("YYYY-MM-DD HH:mm:ss");
+  etime.value = dayjs(new Date()).add(1, "hour").format("YYYY-MM-DD HH:mm:ss");
 }
 if (stime.value == "") {
   stime.value = dayjs(dayjs(new Date()).format("YYYY-MM-DD HH:mm:ss"))

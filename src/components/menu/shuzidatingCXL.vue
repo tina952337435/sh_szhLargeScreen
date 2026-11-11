@@ -15,8 +15,8 @@
                     <div class="info-tooltip">
                         <div class="info-item"><b>蓄量</b>：当前蓄量</div>
                         <div class="info-item"><b>余量</b>：当前水位距保证水位可调蓄量</div>
-                        <div class="info-item"><b>动态余量</b>：余量 + 24h外排量</div>
-                        <div class="info-item"><b>纳雨量</b>：24h最大纳雨能力</div>
+                        <div class="info-item"><b>动态余量</b>：余量 + {{ nylType }}外排量</div>
+                        <div class="info-item"><b>纳雨量</b>：{{ nylType }}最大纳雨能力</div>
                         <div class="info-formula">纳雨量 = (总余量 + 排涝能力÷100) ÷ (总面积 × 径流系数) × 1000</div>
                     </div>
                 </span>
@@ -77,10 +77,15 @@
     <!-- 点击外部关闭 -->
     <div v-if="panelOpen" class="area-overlay" @click="panelOpen = false"></div>
 
-    <!-- 模型/实测 切换（时间条上方居中） -->
+    <!-- 模型/实测 切换 -->
     <div class="tm-mode-toggle">
         <span :class="['tm-mode-item', { 'is-active': tmMode === 'model' }]" @click="switchTmMode('model')">模型</span>
         <span :class="['tm-mode-item', { 'is-active': tmMode === 'shice' }]" @click="switchTmMode('shice')">实测</span>
+    </div>
+    <!-- 纳雨能力口径切换（模型/实测下面） -->
+    <div class="nyl-type-toggle">
+        <span :class="['tm-mode-item', { 'is-active': nylType === '24h' }]" @click="switchNylType('24h')">24h</span>
+        <span :class="['tm-mode-item', { 'is-active': nylType === '12h' }]" @click="switchNylType('12h')">12h</span>
     </div>
     <div id="tmCenter" class="tmCenter">{{ tmCenter }}</div>
 
@@ -121,6 +126,12 @@
         if (tmMode.value === mode) return;
         tmMode.value = mode;
         loadXsl(); // 切换后按对应接口重新拉取数据
+    }
+    const nylType = ref('24h'); // 纳雨能力口径：'24h'（默认） / '12h'
+    function switchNylType(t) {
+        if (nylType.value === t) return;
+        nylType.value = t;
+        loadXsl(); // 切换后按对应口径重新拉取数据
     }
 
     // 片区列表（未来扩展只需在此追加）
@@ -198,7 +209,8 @@
         var strParam = {
             stime: stime,
             etime: etime,
-            typhoonCode: "2613"
+            typhoonCode: "2613",
+            type: nylType.value
         };
 
         window.loadingShow();
@@ -339,10 +351,25 @@
     box-shadow: 0 0 8px rgba(0, 200, 220, 0.4);
 }
 
+/* ===== 纳雨能力口径切换（模型/实测下面） ===== */
+.nyl-type-toggle {
+    position: fixed;
+    top: 196px;
+    left: 29rem;
+    z-index: 120;
+    display: flex;
+    align-items: center;
+    padding: 3px;
+    background: rgba(5, 28, 50, 0.92);
+    border: 1px solid rgba(0, 180, 210, 0.35);
+    border-radius: 18px;
+    box-shadow: 0 0 16px rgba(0, 160, 180, 0.15);
+}
+
 /* ===== 全市汇总（地图左上悬浮列表） ===== */
 .city-summary {
     position: fixed;
-    top: calc(12.5rem);
+    top: calc(15.25rem);
     left: 29rem;
     z-index: 120;
     pointer-events: none;

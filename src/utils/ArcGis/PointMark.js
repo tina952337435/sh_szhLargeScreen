@@ -343,7 +343,7 @@ function onaddGQMark(evt) {
         props["stcd"] = item["stcd"];
         props["stnm"] = item["stnm"];
         props["stime"] =dayjs(new Date(item["tm"])).add(-24, "hour").format("YYYY-MM-DD HH:mm:ss");
-        props["etime"] = item["tm"];
+        props["etime"] = dayjs(new Date(item["tm"])).add(1, "hour").format("YYYY-MM-DD HH:mm:ss");
         props["item"] = item;
         //ChildVue为弹窗中嵌入的slot
         Dialog.open({ title: item["stnm"], widh: 1400, heig: 800 }, h(ChildVue, props)).then(() => { console.log('弹窗关闭了') })

@@ -18,16 +18,26 @@
 </template>
 
 <script setup>
-import { ref, inject } from "vue";
+import { ref, inject, onMounted, nextTick } from "vue";
 
 const FullScreen_Type = inject("FullScreen_Type");
-const fullscreen = ref(false);
+// 从本地存储恢复上次的全屏状态，避免刷新/切换后按钮状态与实际布局不一致
+const fullscreen = ref(localStorage.getItem("FullScreenType") === "true");
 
 function toggle() {
   fullscreen.value = !fullscreen.value;
   localStorage.setItem("FullScreenType", fullscreen.value);
   FullScreen_Type(fullscreen.value);
 }
+
+// 刷新进入时，若上次处于全屏则恢复全屏布局（等面板 DOM 挂载完成后再执行）
+onMounted(() => {
+  if (fullscreen.value) {
+    nextTick(() => {
+      FullScreen_Type(true);
+    });
+  }
+});
 
 defineExpose({ fullscreen });
 </script>
