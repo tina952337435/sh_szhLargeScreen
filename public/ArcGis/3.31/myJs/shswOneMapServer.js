@@ -1,4 +1,4 @@
-﻿define(["dojo/_base/declare", "esri/layers/tiled"], function (declare) {
+﻿define(["dojo/_base/declare", "esri/layers/tiled", "myJs/OneMapBase"], function (declare, _tiled, OneMapBase) {
     return declare(esri.layers.TiledMapServiceLayer, {
         constructor: function (str) {
             this.id = str;
@@ -129,8 +129,9 @@
             this.onLoad(this);
         },
         getTileUrl: function (level, row, col) {
-			var  layerUrl="https://service-api.onemap.sh.cegn.cn/OneMapServer/rest/services/j01_basemap_normal/MapServer/tile/" + level + "/" + row + "/" + col+"?jcmp-token=d01b7f932ff44c04bd0b026e9daaae97";
-            return layerUrl; 
+            // 主地址被拦截时自动切换备用地址（见 myJs/OneMapBase.js）
+            var layerUrl = OneMapBase.url("/OneMapServer/rest/services/j01_basemap_normal/MapServer/tile/" + level + "/" + row + "/" + col + "?jcmp-token=d01b7f932ff44c04bd0b026e9daaae97");
+            return layerUrl;
         }
     });
 });

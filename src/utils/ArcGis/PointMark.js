@@ -2025,6 +2025,127 @@ function addXSLMarkNew(strJson, switchChecked, onDropClick) {
 }
 
 
+// 河网库容浮卡：一行指标（标签白、数值亮绿、绿色圆点，与设计图一致）
+function hnwkRow(color, label, value, unit) {
+    var v = (value == null || value === '' || value === '—') ? '—' : value;
+    var h = '';
+    h += '<div style="display:flex;align-items:center;">';
+    h += '<span style="color:#dbe9f0;width:96px;flex-shrink:0;white-space:nowrap;">';
+    h += '<svg style="width:9px;height:9px;vertical-align:middle;margin-right:5px;" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="#66ee9e"/></svg>' + label + '</span>';
+    h += '<span style="color:#66ee9e;font-weight:600;flex:1;text-align:right;">' + v;
+    if (unit) { h += ' <small style="font-size:12px;color:#7f97a8;font-weight:400;">' + unit + '</small>'; }
+    h += '</span></div>';
+    return h;
+}
+
+// 河网库容：水利片水位/库容浮卡（默认展示当前/预测最高水位、纳雨量，点击展开总库容/调蓄/可容纳库容）
+function addHNWKMark(strJson) {
+    var layerId = "addHNWKMark";
+    var hnwkLayer = CreateLayer(layerId);
+    if (SetNull(hnwkLayer) != "") {
+        hnwkLayer.clear();
+    }
+    document.querySelectorAll('.MapText.hnwk-marker-container').forEach(function (el) {
+        el.remove();
+    });
+    require(["esri/geometry/Point",
+        "esri/graphic",
+        "myJs/MapText",
+    ], function (Point, Graphic, MapText) {
+        for (var num = 0; num < strJson.length; num++) {
+            var properties = strJson[num];
+            if (properties.lgtd == undefined || properties.lttd == undefined) {
+                console.error("河网库容：缺少中心点经纬度的区域", properties.MC);
+                continue;
+            }
+            var point = new Point({
+                "x": properties.lgtd,
+                "y": properties.lttd,
+                "spatialReference": { "wkid": 4326 }
+            });
+
+            // 八个方位分散摆放，避免中心城区多片浮卡重叠
+            var PLACE = {
+                "嘉宝北片": "top",
+                "蕰南片": "top_right",
+                "蕴南片": "top_right",
+                "淀北片": "top_left",
+                "青松片": "left",
+                "太北片": "bottom_left",
+                "太南片": "bottom",
+                "淀南片": "bottom",
+                "浦东片": "right",
+                "浦南东片": "bottom_right"
+            };
+            var _align = properties.place || PLACE[properties.MC] || "bottom";
+
+            var isH = (_align == "left" || _align == "right");
+            var flexDir = "column";
+            if (_align == "bottom" || _align == "bottom_left" || _align == "bottom_right") { flexDir = "column-reverse"; }
+            else if (_align == "left") { flexDir = "row"; }
+            else if (_align == "right") { flexDir = "row-reverse"; }
+
+            var h = '';
+            h += '<div style="display:flex;align-items:center;color:#fff;flex-direction:' + flexDir + ';" data-align="' + _align + '">';
+
+            // ===== 卡片 =====
+            h += '<div class="hnwk-card" onmouseenter="var ex=this.querySelector(\'.hnwk-extra\');if(ex){ex.style.display=\'block\';}" onmouseleave="var ex=this.querySelector(\'.hnwk-extra\');if(ex){ex.style.display=\'none\';}" style="';
+            h += 'background:linear-gradient(180deg,rgba(5,25,45,0.94),rgba(2,12,25,0.97));';
+            h += 'border:1px solid rgba(0,180,210,0.35);border-radius:6px;';
+            h += 'padding:6px 10px;min-width:150px;position:relative;z-index:1;';
+            h += 'box-shadow:0 0 20px rgba(0,160,180,0.12),inset 0 1px 0 rgba(255,255,255,0.03);';
+            h += 'font-family:Microsoft YaHei,sans-serif;font-size:14px;line-height:1.5;pointer-events:auto;cursor:pointer;';
+            h += '">';
+
+            // 标题栏
+            h += '<div style="display:flex;align-items:center;gap:5px;margin-bottom:4px;padding-bottom:4px;border-bottom:1px solid rgba(0,200,220,0.2);">';
+            h += '<svg viewBox="0 0 24 24" style="width:16px;height:16px;flex-shrink:0;" fill="#14a3a8">';
+            h += '<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>';
+            h += '</svg>';
+            h += '<span style="font-size:16px;font-weight:600;color:#ffffff;">' + properties.MC + '</span>';
+            h += '</div>';
+
+            // 基础三行
+            h += hnwkRow('#4fc3f7', '当前水位', properties.sw, 'm');
+            h += hnwkRow('#4fc3f7', '预测最高水位', properties.maxz, 'm');
+            h += hnwkRow('#ffb74d', '纳雨量', (properties.nylS != null && properties.nylD != null) ? (properties.nylS + ' ~ ' + properties.nylD) : (properties.nylS || properties.nylD), 'mm');
+
+            // 库容明细：默认隐藏，鼠标悬停卡片时显示
+            h += '<div class="hnwk-extra" style="display:none;margin-top:3px;padding-top:3px;border-top:1px dashed rgba(0,200,220,0.2);">';
+            h += hnwkRow('#69f0ae', '总库容', properties.zkr, '百万m³');
+            h += hnwkRow('#69f0ae', '调蓄库容', properties.txkr, '百万m³');
+            h += hnwkRow('#69f0ae', '可容纳库容', properties.knr, '百万m³');
+            h += '</div>';
+
+            h += '</div>'; // 卡片结束
+
+            // 连接线
+            if (isH) {
+                h += '<div style="flex-shrink:0;width:12px;height:0;border-top:1px dashed rgba(0,200,220,0.35);"></div>';
+            } else {
+                h += '<div style="flex-shrink:0;width:0;height:8px;border-left:1px dashed rgba(0,200,220,0.35);"></div>';
+            }
+
+            // 水滴锚点
+            var uid = "hnwkg" + num;
+            h += '<div style="flex-shrink:0;line-height:0;pointer-events:none;filter:drop-shadow(0 0 6px rgba(105,240,174,0.5));">';
+            h += '<svg viewBox="0 0 24 32" style="width:16px;height:20px;display:block;">';
+            h += '<defs><linearGradient id="' + uid + '" x1="0" y1="0" x2="0" y2="1">';
+            h += '<stop offset="0%" stop-color="#69f0ae"/><stop offset="100%" stop-color="#1b5e20"/>';
+            h += '</linearGradient></defs>';
+            h += '<path d="M12 0C12 0 0 12 0 20c0 6.6 5.4 12 12 12s12-5.4 12-12C24 12 12 0 12 0z" fill="url(#' + uid + ')"/>';
+            h += '</svg></div>';
+
+            h += '</div>';
+
+            var cls = "hnwk-marker-container";
+            var label = new MapText(map, point, properties, h, globallevel, _align, cls, 12);
+            labels.push(label);
+        }
+    });
+}
+
+
 function riverPoint(evt){
     var graphic=evt.graphic;
     if(graphic!=undefined){
@@ -2552,6 +2673,7 @@ export {
     addWQMark,
     addXSLMark,
     addXSLMarkNew,
+    addHNWKMark,
     highlightXSLabel,
     queryCompleteSWLL,
     MapRainfallArea,

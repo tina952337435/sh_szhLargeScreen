@@ -67,6 +67,10 @@ export default {
   findResultSlpForecast: (params) => {
     return request.post(`${serveName}/SWZZ_SLP_FORECAST/query`, params)
   },
+  //河网库容：水利片实测水位/库容查询
+  findResultSwQuery: (params) => {
+    return request.post(`${serveName}/SWZZ_SW_QUERY/query`, params)
+  },
   findResultBDMSPREDICT: (params) => {
     return request.post(`${serveName}/SWZZ_MODE_BDMS_PREDICT/findResult`, params)
   },

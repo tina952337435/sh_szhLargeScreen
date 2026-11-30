@@ -80,6 +80,12 @@ const router = createRouter({
       name: 'shuzidatingCXL',
       component: () => import('../components/menu/shuzidatingCXL.vue')
     },
+    //河网库容专题
+    {
+      path: '/shuzidatingHNWK',
+      name: 'shuzidatingHNWK',
+      component: () => import('../components/menu/shuzidatingHNWK.vue')
+    },
     // 工情
     {
       path: '/shuzidatingLL',

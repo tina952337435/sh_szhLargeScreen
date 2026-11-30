@@ -135,13 +135,17 @@ function loadChart(data) {
 }
 
 function getStorageValue(upz) {
+  if (gxData.value == null || gxData.value.length === 0) return null;
   upz = parseFloat(upz);
+  if (isNaN(upz)) return null;
   var dataTempMax = gxData.value.filter(function (res) {
     return res.upz >= upz;
   });
   var dataTempMin = gxData.value.filter(function (res) {
     return res.upz <= upz;
   });
+  // 当前水位超出关系表范围（或关系表为空）时返回 null，不画红线，避免报错
+  if (dataTempMax.length === 0 || dataTempMin.length === 0) return null;
   var minUpz = dataTempMin[dataTempMin.length - 1].upz;
   var maxUpz = dataTempMax[0].upz;
   var S = dataTempMax[0].s;
@@ -166,7 +170,7 @@ function chartNHXNew(dataX, dataXL, dataMJ) {
   var xAxisVal = 0,
     formatterVal = "";
   // 当前水位对应的蓄量（作为红线标注的数值）
-  var curUpz = Number(xslData.value[xslData.value.length - 1].sw);
+  var curUpz = xslData.value.length>0?Number(xslData.value[xslData.value.length - 1].sw):null;
   formatterVal = getStorageValue(curUpz);
   if (formatterVal != null && formatterVal != "") {
     // 找当前水位在关系曲线 x 轴中最接近的下标，用于定位红色竖线

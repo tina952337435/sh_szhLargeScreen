@@ -77,12 +77,17 @@
     <!-- 点击外部关闭 -->
     <div v-if="panelOpen" class="area-overlay" @click="panelOpen = false"></div>
 
+    <!-- 分区类型切换（水利片/行政区） -->
+    <div class="areatype-toggle">
+        <span :class="['tm-mode-item', { 'is-active': areatype === '水利片区' }]" @click="switchAreatype('水利片区')">水利片</span>
+        <span :class="['tm-mode-item', { 'is-active': areatype === '行政分区' }]" @click="switchAreatype('行政分区')">行政区</span>
+    </div>
     <!-- 模型/实测 切换 -->
     <div class="tm-mode-toggle">
-        <span :class="['tm-mode-item', { 'is-active': tmMode === 'model' }]" @click="switchTmMode('model')">模型</span>
         <span :class="['tm-mode-item', { 'is-active': tmMode === 'shice' }]" @click="switchTmMode('shice')">实测</span>
+        <span :class="['tm-mode-item', { 'is-active': tmMode === 'model' }]" @click="switchTmMode('model')">模型</span>
     </div>
-    <!-- 纳雨能力口径切换（模型/实测下面） -->
+    <!-- 纳雨能力口径切换 -->
     <div class="nyl-type-toggle">
         <span :class="['tm-mode-item', { 'is-active': nylType === '24h' }]" @click="switchNylType('24h')">24h</span>
         <span :class="['tm-mode-item', { 'is-active': nylType === '12h' }]" @click="switchNylType('12h')">12h</span>
@@ -121,7 +126,7 @@
 
     
     const tmCenter = ref(null);
-    const tmMode = ref('model'); // 'model' 模型（默认） / 'shice' 实测
+    const tmMode = ref('shice'); // 'model' 模型 / 'shice' 实测（默认）
     function switchTmMode(mode) {
         if (tmMode.value === mode) return;
         tmMode.value = mode;
@@ -131,7 +136,15 @@
     function switchNylType(t) {
         if (nylType.value === t) return;
         nylType.value = t;
-        loadXsl(); // 切换后按对应口径重新拉取数据
+        loadXsl();       // 当前模式数据刷新
+        loadModelData(); // 模型过程曲线也按新口径刷新
+    }
+    const areatype = ref('水利片区'); // 分区类型：'水利片区'（默认） / '行政分区'
+    function switchAreatype(t) {
+        if (areatype.value === t) return;
+        areatype.value = t;
+        loadXsl();
+        loadModelData();
     }
 
     // 片区列表（未来扩展只需在此追加）
@@ -184,6 +197,7 @@
             addAreaLineQS();
             clearALL();
             loadXsl();
+            loadModelData(); // 过程曲线始终用模型数据，单独拉一份
             PointMark.addWaterDistrictMark(""); // 叠加全部水利片区边界
         }, 10)
         $("#tabcxl").addClass("swDivSelect swDiv");
@@ -210,7 +224,8 @@
             stime: stime,
             etime: etime,
             typhoonCode: "2613",
-            type: nylType.value
+            type: nylType.value,
+            areatype: areatype.value
         };
 
         window.loadingShow();
@@ -223,11 +238,6 @@
                 tableData.value = allData.value.filter(function (e) {
                     return e.sw != null && e.area != null && e.bzNyl != null;
                 });
-                // 模型数据单独存一份供 EchartCXLGC 用；实测时不更新它，保证过程曲线/出入水量不刷新
-                if (tmMode.value === 'model') {
-                    modelTableData.value = tableData.value;
-                    datekeyModel.value = new Date();
-                }
                 buildAreaList();
                 addXSLMap();
                 setTimeout(function () {
@@ -246,6 +256,30 @@
     const tableData = ref([]);
     const allData = ref([]);
     const modelTableData = ref([]);  // 模型数据（EchartCXLGC 始终用模型）
+    // 过程曲线（EchartCXLGC）始终用模型接口数据，不受模型/实测切换影响
+    function loadModelData() {
+        var now = dayjs();
+        var etime = now.format("YYYY-MM-DD HH:00:00");
+        var stime = now.add(-24, "hour").format("YYYY-MM-DD HH:00:00");
+        var strParam = {
+            stime: stime,
+            etime: etime,
+            typhoonCode: "2613",
+            type: nylType.value,
+            areatype: areatype.value
+        };
+        apimode.findResultCxl(strParam)
+            .then((res) => {
+                var data = res.data || [];
+                modelTableData.value = data.filter(function (e) {
+                    return e.sw != null && e.area != null && e.bzNyl != null;
+                });
+                datekeyModel.value = new Date();
+            })
+            .catch((err) => {
+                console.error(err);
+            });
+    }
     // 全市汇总：蓄量 / 余量 / 纳雨量（口径同 CaoXuLiang.html 的“全市合计”）
     const citySummary = computed(() => {
         var xsl = 0, bxsl = 0, dtXsl = 0, area = 0, plnl = 0, jlxs2 = null;
@@ -283,11 +317,14 @@
     }
     const addXSLMap = () => {
         var resSualt=[];
+        var noCoord = [];
+        console.error("【地图标注诊断】接口返回", allData.value.length, "条，过滤后", tableData.value.length, "条，areatype=", areatype.value);
         tableData.value.forEach(function (e) {
             if (e.lgtd == null || e.lttd == null) {
+                noCoord.push(e.slpName);
                 return;
             }
-            
+
             tmCenter.value = dayjs(new Date(e.swTm)).format("YYYY-M-D HH:mm");
             resSualt.push({
                 MC: e.slpName,
@@ -300,6 +337,9 @@
                 z: (e.sw != null) ? Number(e.sw).toFixed(2) : "—"
             });
         });
+        if (noCoord.length > 0) {
+            console.error("【地图标注诊断】以下区域缺少经纬度(lgtd/lttd)，未在地图标注：", noCoord.join(","));
+        }
         PointMark.addXSLMarkNew(resSualt, true, openSlpInfo);
     }
 
@@ -321,14 +361,16 @@
 </script>
 
 <style scoped>
-/* ===== 模型/实测 切换（时间条上方居中） ===== */
+/* ===== 模型/实测 切换（第二个） ===== */
 .tm-mode-toggle {
     position: fixed;
-    top: 150px;
+    top: 196px;
     left: 29rem;
     z-index: 120;
     display: flex;
     align-items: center;
+    box-sizing: border-box;
+    width: 220px;
     padding: 3px;
     background: rgba(5, 28, 50, 0.92);
     border: 1px solid rgba(0, 180, 210, 0.35);
@@ -336,7 +378,9 @@
     box-shadow: 0 0 16px rgba(0, 160, 180, 0.15);
 }
 .tm-mode-item {
-    padding: 6px 20px;
+    flex: 1;
+    padding: 6px 0;
+    text-align: center;
     font-size: 18px;
     color: #8899aa;
     border-radius: 20px;
@@ -351,14 +395,33 @@
     box-shadow: 0 0 8px rgba(0, 200, 220, 0.4);
 }
 
-/* ===== 纳雨能力口径切换（模型/实测下面） ===== */
+/* ===== 纳雨能力口径切换（第三个） ===== */
 .nyl-type-toggle {
     position: fixed;
-    top: 196px;
+    top: 242px;
     left: 29rem;
     z-index: 120;
     display: flex;
     align-items: center;
+    box-sizing: border-box;
+    width: 220px;
+    padding: 3px;
+    background: rgba(5, 28, 50, 0.92);
+    border: 1px solid rgba(0, 180, 210, 0.35);
+    border-radius: 18px;
+    box-shadow: 0 0 16px rgba(0, 160, 180, 0.15);
+}
+
+/* ===== 分区类型切换（水利片/行政区，第一个） ===== */
+.areatype-toggle {
+    position: fixed;
+    top: 150px;
+    left: 29rem;
+    z-index: 120;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 220px;
     padding: 3px;
     background: rgba(5, 28, 50, 0.92);
     border: 1px solid rgba(0, 180, 210, 0.35);
@@ -369,7 +432,7 @@
 /* ===== 全市汇总（地图左上悬浮列表） ===== */
 .city-summary {
     position: fixed;
-    top: calc(15.25rem);
+    top: 288px;
     left: 29rem;
     z-index: 120;
     pointer-events: none;

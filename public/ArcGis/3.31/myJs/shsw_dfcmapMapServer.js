@@ -1,4 +1,4 @@
-﻿define(["dojo/_base/declare", "esri/layers/TiledMapServiceLayer"], function (declare, TiledMapServiceLayer) {
+﻿define(["dojo/_base/declare", "esri/layers/TiledMapServiceLayer", "myJs/OneMapBase"], function (declare, TiledMapServiceLayer, OneMapBase) {
     return declare([TiledMapServiceLayer], {
         constructor: function () {
             // 1. 修正坐标系：必须与服务器一致 (3857)
@@ -30,9 +30,10 @@
             // 5. 更新 Token：下面的 token 是我看你截图里最新的，如果还是报错，你需要重新获取
             var token = "d01b7f932ff44c04bd0b026e9daaae97";
 
-            return "https://service-api.onemap.sh.cegn.cn/geoscene/rest/services/SHBDC/shsw_dfcmap/MapServer/tile/" +
+            // 主地址被拦截时自动切换备用地址（见 myJs/OneMapBase.js）
+            return OneMapBase.url("/geoscene/rest/services/SHBDC/shsw_dfcmap/MapServer/tile/" +
                    level + "/" + row + "/" + col +
-                   "?jcmp-token=" + token;
+                   "?jcmp-token=" + token);
         }
     });
 });

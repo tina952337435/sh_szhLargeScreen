@@ -167,7 +167,9 @@ function initMapArcGis(container) {
   }
   require(["esri/config", "esri/tasks/GeometryService"], function (esriConfig, GeometryService) {
     // 允许对业务服务域名直连请求（CORS），避免 esri/request 走未配置的代理而失败
+    // 主地址 + 备用内网地址（主地址被浏览器/网络拦截时会切到备用地址，见 myJs/OneMapBase.js）
     esriConfig.defaults.io.corsEnabledServers.push("service-api.onemap.sh.cegn.cn");
+    esriConfig.defaults.io.corsEnabledServers.push("10.89.11.44:8093");
     //esriConfig.defaults.geometryService = new GeometryService("https://sampleserver6.arcgisonline.com/arcgis/rest/services/Geometry/GeometryServer");
     //esriConfig.defaults.io.alwaysUseProxy = true;
   });
@@ -187,9 +189,12 @@ function initMapArcGis(container) {
     "esri/layers/FeatureLayer",
     "esri/InfoTemplate",
     "esri/request",
+    "myJs/OneMapBase",
     "dojo/domReady!"
   ], function (Map, GraphicsLayer, Point, SpatialReference, shswOneMapj02_basemap_dark,shswOneMapServer,shswOneMapServer_wxyx,shsw_dfcmapMapServer,LocalImgLayer,LocalIboLayer,BizDynamicMapServiceLayer,ArcGISTiledMapServiceLayer,
-  ArcGISDynamicMapServiceLayer,FeatureLayer,InfoTemplate,esriRequest) {
+  ArcGISDynamicMapServiceLayer,FeatureLayer,InfoTemplate,esriRequest,OneMapBase) {
+    // 等地址探测结束再建图层：主地址被拦截时切到备用地址，避免先按主地址发一批失败请求
+    OneMapBase.ensure(function () {
     var map = new Map(container, {
       logo: false,
       slider: false, //放大缩小按钮
@@ -222,10 +227,10 @@ function initMapArcGis(container) {
     // 客户提供的业务叠加图层（动态要素服务，jcmp-token 鉴权）
     var jcmpToken = "d01b7f932ff44c04bd0b026e9daaae97";
     var businessLayerConfigs = [
-      { id: "hehu2024", url: "https://service-api.onemap.sh.cegn.cn/fserverw4/rest/services/SHBDC/hehu2024_3857/MapServer" },
-      { id: "mz_xzqh", url: "https://service-api.onemap.sh.cegn.cn/geoscene/rest/services/SHBDC/MZ_XZQH_3857/MapServer" },
-      { id: "mz_jdxz", url: "https://service-api.onemap.sh.cegn.cn/geoscene/rest/services/SHBDC/MZ_JDXZ_3857/MapServer" },
-      { id: "shsw_dfcmap", url: "https://service-api.onemap.sh.cegn.cn/geoscene/rest/services/SHBDC/shsw_dfcmap/MapServer" },
+      { id: "hehu2024", url: OneMapBase.url("/fserverw4/rest/services/SHBDC/hehu2024_3857/MapServer") },
+      { id: "mz_xzqh", url: OneMapBase.url("/geoscene/rest/services/SHBDC/MZ_XZQH_3857/MapServer") },
+      { id: "mz_jdxz", url: OneMapBase.url("/geoscene/rest/services/SHBDC/MZ_JDXZ_3857/MapServer") },
+      { id: "shsw_dfcmap", url: OneMapBase.url("/geoscene/rest/services/SHBDC/shsw_dfcmap/MapServer") },
     ];
     var bizLayerLabels = {
       hehu2024: "河湖",
@@ -325,6 +330,7 @@ function initMapArcGis(container) {
       addSHAreaPolygonSZH(bjLayer,mapType.value);
       queryCompleteSZH(bjLayer);
     }
+    });
   });
 }
 

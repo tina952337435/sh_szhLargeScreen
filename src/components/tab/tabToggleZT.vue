@@ -2,21 +2,22 @@
  <!-- 全屏按钮 -->
   <FullscreenBtn />
 
- <div class="shdswDiv">
-  <div class="shdswDiv">
+ <div class="shdswDiv zt-col">
     <div id="tabcxl" @click="changeTab('tabcxl')" class="swDiv">
       <div class="sel_wrap">
         <label>槽蓄量</label>
       </div>
     </div>
-  </div>
+    <div id="tabhnwk" @click="changeTab('tabhnwk')" class="swDiv">
+      <div class="sel_wrap">
+        <label>河网库容</label>
+      </div>
+    </div>
     <div id="tabtf" @click="changeTab('tabtf')" class="swDiv">
       <div class="sel_wrap">
         <label>历史台风</label>
       </div>
     </div>
-  </div>  
-  <div class="shdswDiv">
     <div id="tabwq" @click="changeTab('tabwq')" class="swDiv">
       <div class="sel_wrap">
         <label>圩区</label>
@@ -81,6 +82,7 @@ function changeTab(m) {
   const routeConfig = {
     tabtf: "/shuzidatingTFZT",
     tabcxl: "/shuzidatingCXL",
+    tabhnwk: "/shuzidatingHNWK",
     tabwq: "/shuzidatingWQ",
   };
   console.error('routeConfig',routeConfig);
@@ -107,4 +109,17 @@ defineExpose({ tabName });
 </script>
 <style>
 @import url('@/assets/styles/tabCommon.css');
+</style>
+<style scoped>
+/* 专题菜单：竖排一列 */
+.zt-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.zt-col .swDiv {
+  float: none;
+  margin: 6px 0;
+  width: 96px;
+}
 </style>
